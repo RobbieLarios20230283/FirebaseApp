@@ -1,6 +1,6 @@
 import React from "react";
 import Navigation from "./src/navigation/Navigation"; 
-import { AuthProvider } from "./src/context/AuthContext.js";
+import { AuthProvider } from "./src/context/FirebaseContext.js";
 
 export default function App() {
   return (

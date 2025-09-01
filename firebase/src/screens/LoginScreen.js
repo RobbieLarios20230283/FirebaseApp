@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import CustomButton from "../components/buttons/CustomButton.js";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../context/FirebaseContext.js";
 import Logo from "../img/image.png"; // Asegúrate de que la ruta sea correcta
 
 export default function LoginScreen() {

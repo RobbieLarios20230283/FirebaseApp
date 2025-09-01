@@ -6,8 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Aca se importan las pantallas que se van a mostrar en el TabNavigator
 import Dashboard from "../screens/DashboardScreen";
-import Permissions from '../screens/PermitsScreen';
-import Access from '../screens/AccessesScreen';
 import Profile from "../screens/ProfileScreen";
 
 const Tab = createBottomTabNavigator();
@@ -62,8 +60,6 @@ const TabNavigator = () => {
       })}
     >
       <Tab.Screen name="Dashboard" component={Dashboard} options={{ title: 'Inicio' }} />
-      <Tab.Screen name="Permissions" component={Permissions} options={{ title: 'Permisos' }} />
-      <Tab.Screen name="Access" component={Access} options={{ title: 'Accesos' }} />
       <Tab.Screen name="Profile" component={Profile} options={{ title: 'Perfil' }} />
     </Tab.Navigator>
   );
