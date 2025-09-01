@@ -1,2 +1,4 @@
 # Ignorar dependencias
 node_modules/
+
+*.env
