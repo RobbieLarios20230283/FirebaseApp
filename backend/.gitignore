@@ -2,3 +2,11 @@
 node_modules/
 
 *.env
+
+# Instala git-filter-repo si no lo tienes:
+# pip install git-filter-repo
+
+# Ejecuta este comando para eliminar el archivo del historial de git
+firebase-service-account.json
+# Ignorar archivo en carpeta backend
+backend/firebase-service-account.json
