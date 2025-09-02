@@ -4,9 +4,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// Aca se importan las pantallas que se van a mostrar en el TabNavigator
-import Dashboard from "../screens/DashboardScreen";
-import Profile from "../screens/ProfileScreen";
+import DashboardScreen from "../screens/DashboardScreen";
+import ProfileScreen from "../screens/ProfileScreen";
 
 const Tab = createBottomTabNavigator();
 
@@ -23,7 +22,7 @@ const TabNavigator = () => {
           backgroundColor: '#2A2F43',
           height: Platform.OS === 'ios' ? 70 + insets.bottom : 60 + insets.bottom,
           borderTopWidth: 0,
-          paddingBottom: insets.bottom > 0 ? insets.bottom : 8, 
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
           paddingTop: 5,
         },
         tabBarItemStyle: {
@@ -59,8 +58,8 @@ const TabNavigator = () => {
         },
       })}
     >
-      <Tab.Screen name="Dashboard" component={Dashboard} options={{ title: 'Inicio' }} />
-      <Tab.Screen name="Profile" component={Profile} options={{ title: 'Perfil' }} />
+      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Inicio' }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Perfil' }} />
     </Tab.Navigator>
   );
 };

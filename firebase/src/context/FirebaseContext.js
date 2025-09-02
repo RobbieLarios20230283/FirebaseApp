@@ -1,40 +1,26 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { User, onAuthStateChanged } from "firebase/auth";
-import { auth, db, storage, app } from "../lib/firebase.js";
+import React, { createContext, useState, useEffect } from 'react';
+import { initializeApp, getApps } from 'firebase/app';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import firebaseConfig from '../config/firebase';
 
-type FirebaseContextType = {
-  app: typeof app;
-  auth: typeof auth;
-  db: typeof db;
-  storage: typeof storage;
-  user: User | null;
-  loading: boolean;
-};
+export const FirebaseContext = createContext();
 
-const FirebaseContext = createContext<FirebaseContextType | null>(null);
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApps()[0];
+const auth = getAuth(app);
 
-export const FirebaseProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+export const FirebaseProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
     });
-
     return unsubscribe;
   }, []);
 
   return (
-    <FirebaseContext.Provider value={{ app, auth, db, storage, user, loading }}>
+    <FirebaseContext.Provider value={{ user, auth }}>
       {children}
     </FirebaseContext.Provider>
   );
-};
-
-export const useFirebaseContext = () => {
-  const ctx = useContext(FirebaseContext);
-  if (!ctx) throw new Error("useFirebaseContext must be used within a FirebaseProvider");
-  return ctx;
 };
