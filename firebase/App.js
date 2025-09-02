@@ -1,12 +1,11 @@
-import React from "react";
-import Navigation from "./src/navigation/Navigation"; 
-import { AuthProvider } from "./src/context/FirebaseContext.js";
+import React from 'react';
+import { FirebaseProvider } from './src/context/FirebaseContext';
+import Navigation from './src/navigation/Navigation';
 
 export default function App() {
   return (
-    //warap de toda la app con el provider, este provee el contexto a toda la app
-    <AuthProvider>
+    <FirebaseProvider>
       <Navigation />
-    </AuthProvider>
+    </FirebaseProvider>
   );
 }

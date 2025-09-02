@@ -1,18 +1,60 @@
-import React, { useContext } from "react";
-import { View,Text, TextInput, Image, StyleSheet, ScrollView, SafeAreaView, Platform, StatusBar, Alert, ActivityIndicator,} from "react-native";
-import LogoutButton from "../components/buttons/LogoutButton.js";
+// src/screens/ProfileScreen.js
+import React, { useContext, useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  ScrollView,
+  SafeAreaView,
+  Platform,
+  StatusBar,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import LogoutButton from "../components/buttons/LogoutButton";
+import { FirebaseContext } from "../context/FirebaseContext";
+import { database } from "../config/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
-
-const ProfileScreen = () => {
-  const { logout } = useContext(AuthContext);
+export default function ProfileScreen() {
   const navigation = useNavigation();
+  const { user, logout } = useContext(FirebaseContext);
 
-  // Traer datos de perfil
-  const { profile, loading, error } = useUserProfile();
+  const [profile, setProfile] = useState({ name: "", age: "", specialty: "" });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // Traer nombre del área a partir del department (teamId)
-  const { teamName, loading: teamLoading } = useFetchTeamName(profile?.IdTeam);
+  // Cargar datos del estudiante desde Firestore
+  useEffect(() => {
+    const load = async () => {
+      try {
+        if (!user?.uid) {
+          setError("No hay usuario autenticado.");
+          return;
+        }
+        const ref = doc(database, "students", user.uid);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const data = snap.data();
+          setProfile({
+            name: data.name ?? "",
+            age: data.age ?? "",
+            specialty: data.specialty ?? "",
+          });
+        } else {
+          setError("Aún no hay datos guardados de este usuario.");
+        }
+      } catch (e) {
+        console.log(e);
+        setError("No se pudieron cargar los datos.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [user?.uid]);
 
   const handleLogout = () => {
     Alert.alert(
@@ -26,22 +68,8 @@ const ProfileScreen = () => {
           onPress: async () => {
             try {
               await logout();
-              Alert.alert(
-                "Sesión cerrada",
-                "Se cerró sesión con éxito",
-                [
-                  {
-                    text: "OK",
-                    onPress: () =>
-                      navigation.reset({
-                        index: 0,
-                        routes: [{ name: "Login" }],
-                      }),
-                  },
-                ],
-                { cancelable: false }
-              );
-            } catch (error) {
+              navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+            } catch {
               Alert.alert("Error", "No se pudo cerrar sesión, intenta de nuevo.");
             }
           },
@@ -51,18 +79,10 @@ const ProfileScreen = () => {
     );
   };
 
-  if (loading || teamLoading) {
+  if (loading) {
     return (
       <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#007AFF" />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.loaderContainer}>
-        <Text style={{ color: "red" }}>{error}</Text>
+        <ActivityIndicator size="large" />
       </View>
     );
   }
@@ -77,72 +97,62 @@ const ProfileScreen = () => {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Mi perfil</Text>
 
-        <View style={styles.imageContainer}>
-          <Image
-            source={{
-              uri: profile?.photo,
-            }}
-            style={styles.profileImage}
-          />
+        {!!error && <Text style={styles.error}>{error}</Text>}
+
+        {/* Nombre */}
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Nombre completo</Text>
+          <TextInput style={styles.input} value={profile.name} editable={false} />
         </View>
 
+        {/* Correo (desde Auth) */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Nombres y Apellidos:</Text>
+          <Text style={styles.label}>Correo electrónico</Text>
+          <TextInput style={styles.input} value={user?.email ?? ""} editable={false} />
+        </View>
+
+        {/* Edad */}
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Edad</Text>
           <TextInput
             style={styles.input}
-            value={profile?.fullName || ""}
+            value={
+              profile.age === 0 || profile.age === "0" || profile.age
+                ? String(profile.age)
+                : ""
+            }
             editable={false}
           />
         </View>
 
+        {/* Especialidad */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Departamento laboral:</Text>
-          <TextInput
-            style={styles.input}
-            value={teamName}
-            editable={false}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Código de empleado:</Text>
-          <TextInput
-            style={styles.input}
-            value={profile?.numEmpleado || ""}
-            editable={false}
-          />
+          <Text style={styles.label}>Especialidad</Text>
+          <TextInput style={styles.input} value={profile.specialty} editable={false} />
         </View>
       </ScrollView>
 
       <LogoutButton onPress={handleLogout} />
     </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   content: { padding: 20, paddingBottom: 0 },
-  title: { fontSize: 20, marginBottom: 20, fontWeight: "600" },
-  imageContainer: { alignItems: "center", marginBottom: 25 },
-  profileImage: { width: 120, height: 120, borderRadius: 60, backgroundColor: "#ddd" },
-  name: { marginTop: 10, textAlign: "center", fontSize: 14, color: "#555" },
-  formGroup: { marginBottom: 15 },
-  label: { marginBottom: 5, color: "#333" },
+  title: { fontSize: 20, marginBottom: 16, fontWeight: "600" },
+  formGroup: { marginBottom: 14 },
+  label: { marginBottom: 6, color: "#333", fontWeight: "500" },
   input: {
     borderWidth: 1,
-    borderColor: "#999",
-    borderRadius: 5,
-    paddingHorizontal: 10,
-    height: 40,
-    fontSize: 14,
+    borderColor: "#cfcfcf",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    height: 44,
+    fontSize: 15,
     color: "#000",
+    backgroundColor: "#fafafa",
   },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-}); 
-
-export default ProfileScreen;
+  error: { color: "tomato", marginBottom: 10 },
+  loaderContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+});
