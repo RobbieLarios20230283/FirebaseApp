@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import CustomButton from "../components/buttons/CustomButton.js";
-import { AuthContext } from "../context/FirebaseContext.js";
+import { FirebaseContext } from "../context/FirebaseContext"; // ✅ Import correcto
 import Logo from "../img/image.png";
 
 export default function LoginScreen() {
@@ -19,7 +19,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const { login, loading } = useContext(AuthContext);
+  const { login, loading } = useContext(FirebaseContext); // ✅ Uso correcto
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -27,22 +27,14 @@ export default function LoginScreen() {
       return;
     }
 
-    // (Opcional) exigir dominio institucional:
-    // if (!email.endsWith("@ricaldone.edu.sv")) {
-    //   ToastAndroid.show("Usa tu correo institucional", ToastAndroid.SHORT);
-    //   return;
-    // }
-
     try {
       const ok = await login(email.trim(), password);
       if (ok) {
         ToastAndroid.show("Inicio de sesión exitoso", ToastAndroid.SHORT);
       } else {
-        // El contexto ya mapea/guarda el error; mostramos genérico aquí
         ToastAndroid.show("No se pudo iniciar sesión", ToastAndroid.LONG);
       }
     } catch (error) {
-      // Firebase usa error.code / error.message, no error.response
       const msg = error?.message ?? "Error al iniciar sesión";
       ToastAndroid.show(msg, ToastAndroid.LONG);
     }
@@ -51,7 +43,6 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <Image source={Logo} style={styles.logo} resizeMode="contain" />
-
       <View style={styles.content}>
         <Text style={styles.title}>BIENVENIDO AL</Text>
         <Text style={styles.title}>SISTEMA DE ASISTENCIA ITR</Text>
@@ -59,7 +50,6 @@ export default function LoginScreen() {
           Ingresa tus credenciales para acceder al sistema
         </Text>
 
-        {/* Email */}
         <View style={styles.inputWrapper}>
           <Text style={styles.label}>Correo electrónico institucional</Text>
           <TextInput
@@ -73,7 +63,6 @@ export default function LoginScreen() {
           />
         </View>
 
-        {/* Password */}
         <View style={styles.inputWrapper}>
           <Text style={styles.label}>Contraseña</Text>
           <View style={styles.passwordInputContainer}>
@@ -103,7 +92,6 @@ export default function LoginScreen() {
           disabled={loading}
         />
 
-        {/* Enlace a Register */}
         <Text style={[styles.subtitle, { marginTop: 14 }]}>
           ¿No tienes cuenta?{" "}
           <Text

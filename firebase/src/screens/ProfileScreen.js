@@ -11,12 +11,13 @@ import {
   StatusBar,
   Alert,
   ActivityIndicator,
+  TouchableOpacity,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import LogoutButton from "../components/buttons/LogoutButton";
 import { FirebaseContext } from "../context/FirebaseContext";
 import { database } from "../config/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState({ name: "", age: "", specialty: "" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
 
   // Cargar datos del estudiante desde Firestore
   useEffect(() => {
@@ -36,6 +38,8 @@ export default function ProfileScreen() {
         }
         const ref = doc(database, "students", user.uid);
         const snap = await getDoc(ref);
+        console.log("User UID:", user?.uid);
+
         if (snap.exists()) {
           const data = snap.data();
           setProfile({
@@ -79,6 +83,38 @@ export default function ProfileScreen() {
     );
   };
 
+  const handleEditOrSave = async () => {
+    if (!isEditing) {
+      setIsEditing(true);
+      return;
+    }
+
+    // Validación opcional
+    if (!profile.name || !profile.age || !profile.specialty) {
+      Alert.alert("Campos incompletos", "Por favor completa todos los campos.");
+      return;
+    }
+
+    try {
+      const ref = doc(database, "students", user.uid);
+      await setDoc(
+        ref,
+        {
+          name: profile.name,
+          age: profile.age,
+          specialty: profile.specialty,
+        },
+        { merge: true }
+      );
+
+      Alert.alert("Éxito", "Perfil actualizado correctamente.");
+      setIsEditing(false);
+    } catch (e) {
+      console.log("Error al guardar perfil:", e);
+      Alert.alert("Error", "No se pudo guardar el perfil.");
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.loaderContainer}>
@@ -94,6 +130,19 @@ export default function ProfileScreen() {
         Platform.OS === "android" && { paddingTop: StatusBar.currentHeight },
       ]}
     >
+      {/* Botón Editar / Guardar */}
+      <TouchableOpacity
+        onPress={handleEditOrSave}
+        style={[
+          styles.editButton,
+          { backgroundColor: isEditing ? "#28a745" : "#007bff" },
+        ]}
+      >
+        <Text style={styles.editButtonText}>
+          {isEditing ? "Guardar" : "Editar"}
+        </Text>
+      </TouchableOpacity>
+
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Mi perfil</Text>
 
@@ -102,10 +151,15 @@ export default function ProfileScreen() {
         {/* Nombre */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Nombre completo</Text>
-          <TextInput style={styles.input} value={profile.name} editable={false} />
+          <TextInput
+            style={styles.input}
+            value={profile.name}
+            editable={isEditing}
+            onChangeText={(text) => setProfile({ ...profile, name: text })}
+          />
         </View>
 
-        {/* Correo (desde Auth) */}
+        {/* Correo (solo lectura) */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Correo electrónico</Text>
           <TextInput style={styles.input} value={user?.email ?? ""} editable={false} />
@@ -116,19 +170,24 @@ export default function ProfileScreen() {
           <Text style={styles.label}>Edad</Text>
           <TextInput
             style={styles.input}
-            value={
-              profile.age === 0 || profile.age === "0" || profile.age
-                ? String(profile.age)
-                : ""
+            value={String(profile.age)}
+            editable={isEditing}
+            keyboardType="numeric"
+            onChangeText={(text) =>
+              setProfile({ ...profile, age: parseInt(text) || "" })
             }
-            editable={false}
           />
         </View>
 
         {/* Especialidad */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Especialidad</Text>
-          <TextInput style={styles.input} value={profile.specialty} editable={false} />
+          <TextInput
+            style={styles.input}
+            value={profile.specialty}
+            editable={isEditing}
+            onChangeText={(text) => setProfile({ ...profile, specialty: text })}
+          />
         </View>
       </ScrollView>
 
@@ -155,4 +214,17 @@ const styles = StyleSheet.create({
   },
   error: { color: "tomato", marginBottom: 10 },
   loaderContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+  editButton: {
+    alignSelf: "flex-end",
+    marginTop: 10,
+    marginRight: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 6,
+  },
+  editButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
 });

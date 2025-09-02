@@ -5,24 +5,21 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import Splash from '../screens/SplashScreen';
 import Login from '../screens/LoginScreen';
-import Register from '../screens/RegisterScreen'; // 👈 agrega esta import
+import Register from '../screens/RegisterScreen';
 import TabNavigator from './TabNavigator';
-import { AuthContext } from '../context/FirebaseContext.js';
+import { FirebaseContext } from "../context/FirebaseContext";
 
-// Crea el stack una sola vez (fuera del componente)
 const Stack = createNativeStackNavigator();
 
 export default function Navigation() {
-  const { authToken, loading } = useContext(AuthContext);
+  const { user, initializing } = useContext(FirebaseContext);
 
-  // Mientras cargas el estado de auth, muestra el splash
-  if (loading) return <Splash />;
+  if (initializing) return <Splash />;
 
   return (
     <NavigationContainer>
-      {/* La key ayuda a resetear la navegación al cambiar de estado */}
-      <Stack.Navigator key={authToken ? 'app' : 'auth'} screenOptions={{ headerShown: false }}>
-        {!authToken ? (
+      <Stack.Navigator key={user ? 'app' : 'auth'} screenOptions={{ headerShown: false }}>
+        {!user ? (
           <>
             <Stack.Screen name="Login" component={Login} />
             <Stack.Screen name="Register" component={Register} />

@@ -1,3 +1,4 @@
+// screens/RegisterScreen.js
 import React, { useState, useContext } from "react";
 import { 
   View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, ToastAndroid 
@@ -7,7 +8,7 @@ import { database } from "../config/firebase";
 import { doc, setDoc } from "firebase/firestore";
 
 export default function RegisterScreen({ navigation }) {
-  const { register, user, loading } = useContext(FirebaseContext);
+  const { register, loading } = useContext(FirebaseContext);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -22,10 +23,12 @@ export default function RegisterScreen({ navigation }) {
     }
 
     try {
-      const success = await register(email.trim(), password);
-      if (success && user) {
-        // Guarda datos adicionales en Firestore
-        await setDoc(doc(database, "students", user.uid), {
+      const createdUser = await register(email.trim(), password); // ✅ obtenemos el usuario
+
+      if (createdUser) {
+        const uid = createdUser.uid;
+
+        await setDoc(doc(database, "students", uid), {
           name,
           email,
           age: parseInt(age),
@@ -35,10 +38,12 @@ export default function RegisterScreen({ navigation }) {
 
         ToastAndroid.show("Usuario registrado con éxito 🎉", ToastAndroid.LONG);
         navigation.replace("Login");
+      } else {
+        ToastAndroid.show("Error al registrar", ToastAndroid.LONG);
       }
     } catch (error) {
       console.log(error);
-      ToastAndroid.show("Error al registrar", ToastAndroid.LONG);
+      ToastAndroid.show("Error al guardar en Firestore", ToastAndroid.LONG);
     }
   };
 

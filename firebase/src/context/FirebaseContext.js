@@ -1,4 +1,4 @@
-// src/context/FirebaseContext.js
+// context/FirebaseContext.js
 import React, { createContext, useState, useEffect, useMemo } from 'react';
 import { 
   onAuthStateChanged,
@@ -13,7 +13,7 @@ export const FirebaseContext = createContext({
   initializing: true,
   loading: false,
   login: async () => false,
-  register: async () => false,
+  register: async () => null,
   logout: async () => {},
 });
 
@@ -23,11 +23,11 @@ export const FirebaseProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
+    const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u ?? null);
       setInitializing(false);
     });
-    return unsub;
+    return unsubscribe;
   }, []);
 
   const login = async (email, password) => {
@@ -46,11 +46,11 @@ export const FirebaseProvider = ({ children }) => {
   const register = async (email, password) => {
     try {
       setLoading(true);
-      await createUserWithEmailAndPassword(auth, email, password);
-      return true;
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      return userCredential.user; // ✅ devolvemos el usuario creado
     } catch (e) {
       console.log('Register error:', e.code, e.message);
-      return false;
+      return null;
     } finally {
       setLoading(false);
     }
@@ -60,13 +60,20 @@ export const FirebaseProvider = ({ children }) => {
     try {
       setLoading(true);
       await signOut(auth);
+    } catch (e) {
+      console.log('Logout error:', e.code, e.message);
     } finally {
       setLoading(false);
     }
   };
 
   const value = useMemo(() => ({
-    user, initializing, loading, login, register, logout, auth
+    user,
+    initializing,
+    loading,
+    login,
+    register,
+    logout,
   }), [user, initializing, loading]);
 
   return (
